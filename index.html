@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="#0B1220" name="theme-color"/>
+<title>StudyNest — Smart Study Dashboard</title>
+<style>
+:root{
+  color-scheme:dark;--bg:#0B1220;--panel:#0B1220;--panel2:#182235;--surface:#0B1220;
+  --line:#3B4B63;--text:#E8EEF6;--muted:#94A3B8;--accent:#2DD4BF;--accent-soft:#123A3B;
+  --danger:#FB7185;--shadow:0 2px 8px #0005;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px/1.5 Arial,Helvetica,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.topbar{height:62px;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:0 22px;border-bottom:1px solid #243248;background:#0B1220}
+.icon-btn{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#CBD5E1;font-size:21px;display:grid;place-items:center}
+.icon-btn:hover{background:#2A384E}
+.brand{display:flex;align-items:center;gap:12px;min-width:160px;font-size:22px;color:#E8EEF6}
+.logo{font-size:30px;filter:drop-shadow(0 0 4px #2DD4BF66)}
+.search{height:48px;max-width:720px;flex:1;display:flex;align-items:center;gap:12px;background:#2A384E;border-radius:8px;padding:0 16px;margin-left:38px}
+.search:focus-within{background:#243248;box-shadow:0 1px 4px #0005}
+.search span{font-size:21px;color:#CBD5E1}
+.search input{width:100%;border:0;outline:0;background:transparent;color:var(--text);font-size:16px}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:4px}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#2DD4BF,#0D9488);display:grid;place-items:center;font-weight:bold;color:#0B1220;margin-left:10px}
+.layout{display:flex;min-height:calc(100vh - 62px)}
+.sidebar{width:280px;flex:0 0 280px;padding:8px 0 20px 0;display:flex;flex-direction:column;transition:width .2s,flex-basis .2s}
+.navitem{height:48px;display:flex;align-items:center;gap:26px;padding:0 28px;color:#E8EEF6;text-decoration:none;border-radius:0 28px 28px 0;margin-right:8px;font-size:14px;font-weight:600;cursor:pointer}
+.navitem .ico{width:26px;text-align:center;color:#CBD5E1;font-size:20px}
+.navitem:hover{background:#2A384E}
+.navitem.active{background:var(--accent-soft)}
+.navitem.active .ico{color:var(--accent)}
+.sidebar-bottom{margin-top:auto;padding:10px 28px;color:var(--muted);font-size:12px}
+.main{min-width:0;flex:1;padding:30px 34px 80px}
+.composer{max-width:600px;margin:2px auto 34px;border:1px solid #3B4B63;border-radius:9px;box-shadow:var(--shadow);overflow:hidden;background:#0B1220}
+.composer-top{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:46px}
+.composer-top input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-size:16px}
+.composer-actions{display:flex;gap:4px}
+.composer-actions button{border:0;background:transparent;color:#CBD5E1;font-size:20px;width:36px;height:36px;border-radius:50%}
+.composer-actions button:hover{background:#2A384E}
+.composer-body{display:none;padding:0 16px 14px}
+.composer.expanded .composer-body{display:block}
+.composer.expanded .composer-top{padding-top:8px}
+.composer-body textarea{width:100%;min-height:110px;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);font-size:14px}
+.fields{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.fields input,.fields select{min-width:0;flex:1;background:#2A384E;border:1px solid #3B4B63;border-radius:6px;color:var(--text);padding:8px}
+.composer-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.btn{border:0;border-radius:6px;padding:8px 14px;background:transparent;color:var(--text)}
+.btn:hover{background:#2A384E}
+.btn.primary{background:#2DD4BF;color:#0B1220;font-weight:700}
+.btn.danger{color:var(--danger)}
+.section-title{max-width:1100px;margin:0 auto 14px;color:#94A3B8;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.notes-grid{max-width:1100px;margin:0 auto;columns:4 220px;column-gap:16px}
+.note{break-inside:avoid;border:1px solid #3B4B63;border-radius:9px;padding:14px 14px 10px;margin:0 0 16px;background:#0B1220;min-height:90px;transition:box-shadow .15s}
+.note:hover{box-shadow:0 2px 8px #0008}
+.note.pinned{border-color:#2DD4BF}
+.note h3{font-size:16px;line-height:1.35;margin:0 0 9px;font-weight:600;overflow-wrap:anywhere}
+.note .body{white-space:pre-wrap;overflow-wrap:anywhere;color:#E8EEF6;margin-bottom:10px}
+.note img{display:block;max-width:100%;max-height:220px;object-fit:contain;border-radius:6px;margin:8px 0}
+.note-meta{font-size:11px;color:#94A3B8;margin:8px 0}
+.note-tools{display:flex;gap:1px;align-items:center;flex-wrap:wrap;opacity:.0;transition:opacity .15s}
+.note:hover .note-tools,.note:focus-within .note-tools{opacity:1}
+.note-tools button{border:0;background:transparent;color:#CBD5E1;border-radius:50%;width:32px;height:32px;font-size:16px}
+.note-tools button:hover{background:#2A384E}
+.note.done{opacity:.62}.note.done h3,.note.done .body{text-decoration:line-through}
+.empty{height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#94A3B8;text-align:center}
+.empty .bulb{font-size:88px;line-height:1;color:#243248;margin-bottom:20px}
+.empty p{font-size:21px;margin:0}
+.empty small{margin-top:8px}
+.panel{max-width:760px;margin:0 auto 20px;background:#182235;border:1px solid #243248;border-radius:12px;padding:16px}
+.panel summary{cursor:pointer;color:#E8EEF6;font-weight:600}
+.panel-content{padding-top:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input,.row select{background:#2A384E;border:1px solid #3B4B63;color:var(--text);border-radius:6px;padding:9px}
+.row input{min-width:0}
+.schedule-list{margin-top:12px;display:grid;gap:8px}
+.schedule-item{display:flex;justify-content:space-between;gap:10px;color:#E8EEF6}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#2A384E;color:#fff;padding:10px 18px;border-radius:8px;box-shadow:var(--shadow);z-index:60;display:none}
+#botbtn{position:fixed;right:22px;bottom:22px;width:54px;height:54px;border-radius:50%;border:0;background:#2DD4BF;color:#0B1220;font-size:24px;box-shadow:var(--shadow);z-index:30}
+#bot{position:fixed;right:22px;bottom:88px;width:min(360px,calc(100vw - 28px));background:#182235;border:1px solid #3B4B63;border-radius:12px;padding:12px;z-index:30;box-shadow:0 8px 30px #0008}
+#bot[hidden]{display:none}
+#blog{height:210px;overflow:auto;white-space:pre-wrap;color:#E8EEF6;margin-bottom:10px}
+#blog .me{text-align:right;color:#2DD4BF;margin:8px 0}
+.bot-input{display:flex;gap:6px}.bot-input input{min-width:0;flex:1;background:#2A384E;border:1px solid #3B4B63;border-radius:6px;padding:9px;color:var(--text)}
+#gate{position:fixed;inset:0;z-index:50;background:#0B1220;display:grid;place-items:center;padding:20px}
+.gate-card{width:min(390px,100%);border:1px solid #3B4B63;border-radius:16px;padding:28px;background:#182235;box-shadow:0 10px 40px #0008}
+.gate-card h2{margin:0 0 6px;font-size:24px}.gate-card p{color:#94A3B8;margin:0 0 18px}
+.gate-card input{width:100%;padding:12px;background:#2A384E;border:1px solid #3B4B63;border-radius:7px;color:white;margin:5px 0}
+.gate-card button{width:100%;margin-top:12px}
+.hidden{display:none!important}
+#editModal{position:fixed;inset:0;background:#0009;z-index:40;display:none;place-items:center;padding:16px}
+#editModal.show{display:grid}
+.modal-card{width:min(600px,100%);background:#0B1220;border:1px solid #3B4B63;border-radius:12px;padding:18px;box-shadow:0 12px 40px #0009}
+.modal-card input,.modal-card textarea,.modal-card select{width:100%;padding:10px;background:#2A384E;color:var(--text);border:1px solid #3B4B63;border-radius:6px;margin:5px 0}
+.modal-card textarea{min-height:150px}
+@media(max-width:760px){
+ .topbar{padding:0 10px;gap:8px}.brand{min-width:0;font-size:18px}.search{margin-left:4px;height:42px}.top-actions .optional{display:none}
+ .sidebar{width:72px;flex-basis:72px}.navitem{justify-content:center;padding:0;margin-right:5px;gap:0}.navitem .label,.sidebar-bottom{display:none}.navitem .ico{font-size:21px}
+ .main{padding:22px 14px 90px}
+}
+@media(max-width:480px){
+ .topbar{height:58px}.brand .brandname{display:none}.logo{font-size:27px}.top-actions{gap:0}.top-actions .icon-btn{width:34px;height:38px;font-size:18px}
+ .sidebar{width:58px;flex-basis:58px}.navitem{height:46px;padding:0}
+ .main{padding:18px 10px 90px}.composer{margin-bottom:25px}
+ .notes-grid{columns:1}.note-tools{opacity:1}
+ .empty{height:270px}.empty p{font-size:18px}
+ .fields{display:grid;grid-template-columns:1fr 1fr}.fields>*{width:100%}
+}
+
+.sticky-toggle{display:flex;align-items:center;gap:7px;flex:1;min-width:140px;color:var(--muted);font-size:12px}
+.sticky-toggle input{accent-color:#2DD4BF}
+.note.sticky-note{border:0;color:#292929;box-shadow:0 3px 10px #0004;transform:rotate(-.35deg)}
+.note.sticky-note h3,.note.sticky-note .body{color:#292929}
+.note.sticky-note .note-meta{color:#555}
+.note.sticky-note .note-tools button{color:#333}
+.sticky-yellow{background:#fff2a8}.sticky-pink{background:#ffd8e8}.sticky-blue{background:#ccecff}.sticky-green{background:#d9f5d0}
+.tool-heading{font-weight:700;margin:18px 0 8px;color:#2DD4BF}
+.flashcard{margin:14px 0;padding:22px;border-radius:12px;background:linear-gradient(135deg,#263B4B,#174449);min-height:145px;display:flex;flex-direction:column;gap:12px}
+.flash-label,.muted{color:var(--muted);font-size:12px}
+#flashText{font-size:19px;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
+.flashcard .btn{align-self:flex-start;background:#ffffff18}
+.prayer-date{font-weight:700;margin:12px 0}
+.prayer-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.prayer-item{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 8px;background:#2A384E;border:1px solid #3B4B63;border-radius:9px;font-weight:700}
+.prayer-item input{width:18px;height:18px;accent-color:#81c995}
+.prayer-progress{height:9px;background:#243248;border-radius:20px;overflow:hidden;margin:18px 0 8px}
+#prayerProgressBar{height:100%;width:0;background:#81c995;transition:width .2s}
+.namaz-saved{margin-top:16px;padding:16px;border:1px solid #4d8060;border-radius:12px;background:#20372b;color:#d9f5df}.namaz-saved h4{margin:0 0 10px}.namaz-history{display:grid;gap:8px;margin-top:12px}.namaz-history button{width:100%;text-align:left;background:#2A384E;color:var(--text);border:1px solid #3B4B63;border-radius:8px;padding:10px;cursor:pointer}.stopwatch{font-size:24px;font-variant-numeric:tabular-nums;min-width:110px}
+.word-input{width:100%;min-height:90px;background:#2A384E;border:1px solid #3B4B63;border-radius:7px;color:var(--text);padding:10px;resize:vertical}
+@media(max-width:560px){.prayer-list{grid-template-columns:repeat(2,minmax(0,1fr))}.prayer-item{justify-content:flex-start}.search{min-width:0}.top-actions .icon-btn{width:32px}.panel{padding:12px}.row input{max-width:100%}}
+
+
+/* Mobile-first dashboard refinements */
+@media (max-width:760px){
+ html,body{max-width:100%;overflow-x:hidden}
+ .topbar{height:auto;min-height:60px;display:grid;grid-template-columns:44px 1fr auto;gap:6px 10px;padding:8px 12px 10px;padding-top:max(8px,env(safe-area-inset-top))}
+ .topbar .brand{min-width:0}
+ .topbar .search{grid-row:2;grid-column:1/-1;margin:0;max-width:none;width:100%;height:44px}
+ .top-actions{grid-column:3;grid-row:1}
+ .layout{min-height:calc(100dvh - 112px)}
+ .sidebar{position:fixed;bottom:0;left:0;right:0;z-index:25;width:100%!important;height:64px;display:flex;flex-direction:row;align-items:stretch;overflow-x:auto;overflow-y:hidden;padding:0 6px max(4px,env(safe-area-inset-bottom));background:#182235;border-top:1px solid #2A384E;scrollbar-width:none;transition:none}
+ .sidebar::-webkit-scrollbar{display:none}
+ .sidebar .navitem{flex:1 0 58px;height:auto;min-height:56px;margin:3px 1px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:3px 2px;border-radius:10px;font-size:10px;line-height:1.1;text-align:center}
+ .sidebar .navitem .ico{font-size:20px;line-height:23px}
+ .sidebar .navitem .label{display:block!important;white-space:normal}
+ .sidebar-bottom{display:none}
+ .main{width:100%;padding:18px 12px calc(100px + env(safe-area-inset-bottom));}
+ .panel{width:100%;max-width:100%;padding:12px}
+ .study-tool-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .study-tool-card{width:100%;padding:16px;overflow:hidden}
+ .study-tool-card .row{gap:8px}
+ .study-tool-card .row input:not([type=file]),.study-tool-card select{min-height:44px;min-width:0;font-size:16px}
+ .study-tool-card .row button{min-height:44px;padding:8px 12px}
+ .study-tool-card .row strong{max-width:100%}
+ .study-tool-card.calculator #calcResult,.study-tool-card.percentage #percentResult,.study-tool-card.converter #convertResult{flex:1 0 100%;padding:6px 2px;font-size:17px}
+ .study-tool-card.calculator #operator{flex:0 0 58px}
+ .study-tool-card.stopwatch-card .row button{flex:1}
+ .study-tool-card.stopwatch-card #stopwatchDisplay{width:100%;font-size:32px}
+ .study-tool-card.focus #timerDisplay{flex:1;text-align:right}
+ .study-tool-card.topic #topicList,.study-tool-card.settings #studentName{flex:1 0 100%}
+ .study-tool-card.word textarea{font-size:16px}
+ .note-tools{opacity:1}
+ #botbtn{width:46px;height:46px;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));}
+ #bot{right:10px;bottom:calc(130px + env(safe-area-inset-bottom));}
+ #toast{bottom:calc(80px + env(safe-area-inset-bottom));max-width:90%;text-align:center}
+ .gate-card{padding:22px}
+}
+@media(max-width:360px){
+ .main{padding-left:8px;padding-right:8px}
+ .study-tool-card{padding:13px}
+ .study-tool-card .row input:not([type=file]){flex-basis:75px}
+ .study-tool-card .row button{padding:8px}
+ .sidebar .navitem{flex-basis:52px;font-size:9px}
+}
+
+
+/* Go AI — premium assistant */
+#botbtn{width:58px;height:58px;border:1px solid #5eead466;background:linear-gradient(145deg,#5eead4,#14b8a6);box-shadow:0 8px 28px #0008,0 0 20px #2dd4bf33;transition:transform .2s}
+#botbtn:hover{transform:translateY(-3px)}
+#bot{display:flex;flex-direction:column;width:min(410px,calc(100vw - 28px));height:min(570px,calc(100dvh - 125px));padding:0;overflow:hidden;border-radius:22px;background:#101a2b;border-color:#2c4053}
+#bot[hidden]{display:none}
+.go-head{display:flex;align-items:center;gap:12px;padding:16px;background:linear-gradient(125deg,#193747,#182235);border-bottom:1px solid #2c4053}
+.go-logo{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:#2dd4bf;color:#0b1220;font-size:23px;font-weight:700}
+.go-head strong{display:block;font-size:17px}.go-status{font-size:11px;color:#99b6c3}.go-head button{margin-left:auto;background:transparent;color:#cbd5e1;border:0;font-size:24px;cursor:pointer}
+.go-intro{padding:14px 16px 0}.go-intro small{color:#2dd4bf;letter-spacing:1px;font-weight:bold}.go-intro p{margin:4px 0;color:#94a3b8;font-size:12px}
+.go-actions{display:flex;gap:7px;overflow-x:auto;padding:12px 16px;scrollbar-width:thin}.go-actions button{white-space:nowrap;border:1px solid #315064;background:#1b3040;color:#a5f3e9;border-radius:20px;padding:7px 11px;font-size:12px}
+#blog{flex:1;height:auto;min-height:80px;margin:0;padding:10px 16px;white-space:normal;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.go-msg{display:flex;gap:8px;align-items:flex-end}.go-msg.me{justify-content:flex-end}.go-msg .bubble{max-width:85%;padding:10px 13px;border-radius:15px 15px 15px 4px;background:#223044;color:#e8eef6;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}.go-msg.me .bubble{background:#115e59;color:#f0fdfa;border-radius:15px 15px 4px 15px}.go-mini{color:#2dd4bf;font-size:16px}.go-msg time{display:block;color:#94a3b8;font-size:10px;margin-top:4px}
+.bot-input{padding:12px;gap:8px;border-top:1px solid #2c4053;background:#182235}.bot-input input{border-radius:12px;padding:12px}.bot-input button{border:0;border-radius:12px;padding:0 16px;background:#2dd4bf;color:#0b1220;font-weight:bold}
+.go-foot{padding:0 12px 10px;background:#182235;color:#94a3b8;font-size:10px;display:flex;justify-content:space-between}.go-foot button{background:none;border:0;color:#94a3b8;cursor:pointer}
+@media(max-width:760px){#bot{right:10px;bottom:calc(130px + env(safe-area-inset-bottom));height:min(550px,calc(100dvh - 180px))}#botbtn{right:14px;bottom:calc(76px + env(safe-area-inset-bottom))}}
+
+</style>
+<style>
+/* Study tools card dashboard */
+#toolsPanel{padding:0;background:transparent;border:0}
+#toolsPanel>details>summary{padding:16px 20px;border:1px solid #2A384E;border-radius:14px;background:#182235;font-size:16px}
+#toolsPanel .panel-content{padding:18px 0}
+.study-tools-intro{padding:8px 4px 22px}
+.study-tools-intro>span{font-size:10px;letter-spacing:2px;color:#2DD4BF;font-weight:800}
+.study-tools-intro h2{font-size:25px;margin:7px 0 4px;color:#F8FAFC}
+.study-tools-intro p{margin:0;color:#94A3B8;font-size:13px}
+.study-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.study-tool-card{min-width:0;padding:18px;border:1px solid #2A384E;border-radius:18px;background:linear-gradient(145deg,#202D42,#111B2C);box-shadow:0 8px 20px #0002;transition:border-color .2s,transform .2s}
+.study-tool-card:hover{border-color:#64748B;transform:translateY(-2px)}
+.study-tool-card .tool-heading{margin:0 0 16px;font-size:15px;line-height:1.4;color:#2DD4BF}
+.study-tool-card .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.study-tool-card .row input:not([type=file]),.study-tool-card select{min-width:0;flex:1 1 95px;width:100%;padding:10px;border-radius:9px;background:#0B1220;border:1px solid #3B4B63;color:#F8FAFC}
+.study-tool-card .row button{white-space:nowrap;border-radius:9px}
+.study-tool-card strong{overflow-wrap:anywhere}
+.study-tool-card.focus{border-top:3px solid #2DD4BF;background:linear-gradient(145deg,#174449,#111B2C)}
+.study-tool-card.focus #timerDisplay{font-size:22px;color:#5EEAD4;font-variant-numeric:tabular-nums}
+.study-tool-card.focus #timerMinutes{flex:0 0 70px;width:70px!important}
+.study-tool-card.calculator{border-top:3px solid #5EEAD4}
+.study-tool-card.percentage{border-top:3px solid #A78BFA}
+.study-tool-card.stopwatch-card{border-top:3px solid #34D399}
+.study-tool-card.stopwatch-card #stopwatchDisplay{font-size:27px;letter-spacing:1px;font-variant-numeric:tabular-nums;color:#6EE7B7;width:100%}
+.study-tool-card.converter{border-top:3px solid #38BDF8}
+.study-tool-card.word{border-top:3px solid #F472B6}
+.study-tool-card.word textarea{width:100%;min-height:95px;resize:vertical;border-radius:10px;padding:10px;background:#0B1220;border:1px solid #3B4B63;color:#F8FAFC}
+.study-tool-card.topic{border-top:3px solid #FB923C}
+.study-tool-card.settings{border-top:3px solid #94A3B8}
+.study-tool-card .muted{margin:12px 0 0;line-height:1.5}
+.study-tool-card button:focus-visible,.study-tool-card input:focus-visible,.study-tool-card select:focus-visible{outline:2px solid #2DD4BF;outline-offset:2px}
+@media(max-width:700px){.study-tool-grid{grid-template-columns:1fr}.study-tools-intro h2{font-size:21px}.study-tool-card{padding:15px}}
+</style>
+<style>
+/* Compact study boost bar — keeps the first screen clean */
+.motivation-hub{min-height:58px;padding:8px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid #243248;background:#182235}
+.motivation-message,.motivation-tools{display:flex;align-items:center;gap:12px;min-width:0}
+.motivation-kicker{color:#2DD4BF;font-size:10px;font-weight:800;letter-spacing:1px;white-space:nowrap}
+.motivation-quote{font-size:13px;font-weight:700;line-height:1.3;color:#E8EEF6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}
+.mini-motivation{border:1px solid #27635F;background:#123A3B;color:#B9F4EB;border-radius:7px;padding:4px 9px}
+.clock-mini{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;white-space:nowrap}
+.clock-mini span{font-size:16px;font-weight:800;letter-spacing:.5px;color:#5EEAD4;font-variant-numeric:tabular-nums}
+.clock-mini small{font-size:9px;color:#94A3B8}
+.quick-study{border:1px solid #27635F;background:#123A3B;color:#B9F4EB;border-radius:7px;padding:7px 10px;white-space:nowrap;font-size:12px}
+.app-shortcuts{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.app-shortcut{display:inline-flex;align-items:center;text-decoration:none;color:#E8EEF6;background:#2A384E;border:1px solid #3B4B63;border-radius:7px;padding:6px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.app-shortcut:hover{background:#243248;border-color:#2DD4BF}
+@media(max-width:900px){.motivation-hub{align-items:flex-start;flex-direction:column;gap:7px}.motivation-tools{width:100%;justify-content:space-between}.motivation-quote{max-width:55vw}}
+@media(max-width:560px){.motivation-hub{padding:8px 10px}.motivation-tools{gap:6px;flex-wrap:wrap}.motivation-quote{max-width:54vw;font-size:12px}.clock-mini span{font-size:14px}.app-shortcuts{gap:4px;flex:1;overflow-x:auto}.app-shortcut{padding:5px 7px;font-size:10px}.quick-study{padding:6px 8px;font-size:11px}}
+</style>
+
+</head>
+<body>
+<div id="gate">
+<div class="gate-card">
+<div style="font-size:42px">📚</div>
+<h2>StudyNest</h2><p id="gateText">Create a passcode to protect your study notes.</p>
+<input autocomplete="off" id="pass1" placeholder="Passcode (minimum 4 characters)" type="password"/>
+<input id="pass2" placeholder="Confirm passcode" type="password"/>
+<button class="btn primary" id="gateBtn">Create passcode</button>
+<div id="gateMsg" style="color:#FB7185;margin-top:10px"></div>
+</div>
+</div>
+<header class="topbar">
+<button aria-label="Toggle menu" class="icon-btn" id="menuBtn">☰</button>
+<div class="brand"><span aria-label="StudyNest logo" class="logo">📚</span><span class="brandname">StudyNest</span></div>
+<label class="search"><span>⌕</span><input id="search" placeholder="Search your notes"/></label>
+<div class="top-actions">
+<button class="icon-btn optional" id="refreshBtn" title="Refresh">⟳</button>
+<button class="icon-btn optional" id="viewBtn" title="Change view">▤</button>
+<button class="icon-btn" id="settingsBtn" title="Study tools">⚙</button>
+<button class="icon-btn optional" id="exportBtn" title="Export backup">⤓</button>
+<div class="avatar" title="Student profile">S</div>
+</div>
+</header>
+<section class="motivation-hub" aria-label="Study motivation and shortcuts">
+  <div class="motivation-message">
+    <span class="motivation-kicker">✨ STUDY BOOST</span>
+    <span class="motivation-quote" id="motivationQuote">Small progress every day adds up to big results.</span>
+    <button type="button" class="mini-motivation" id="newMotivation" title="New motivation">↻</button>
+  </div>
+  <div class="motivation-tools">
+    <div class="clock-mini"><span id="liveClock">--:--:--</span><small id="liveDate">Loading date...</small></div>
+    <button type="button" class="quick-study" id="startQuickStudy">▶ 25 min study</button>
+    <nav class="app-shortcuts" aria-label="Quick app shortcuts">
+      <a class="app-shortcut" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" title="YouTube">▶ YouTube</a>
+      <a class="app-shortcut" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" title="Instagram">◎ Instagram</a>
+      <a class="app-shortcut" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" title="Facebook">f Facebook</a>
+      <a class="app-shortcut" href="https://www.google.com/" target="_blank" rel="noopener noreferrer" title="Google / Chrome shortcut">🌐 Google</a>
+    </nav>
+  </div>
+</section>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+<div class="navitem active" data-view="notes"><span class="ico">♧</span><span class="label">Notes</span></div>
+<div class="navitem" data-view="sticky"><span class="ico">🗒️</span><span class="label">Sticky Notes</span></div>
+<div class="navitem" data-view="reminders"><span class="ico">⏰</span><span class="label">Reminders</span></div>
+<div class="navitem" data-view="tools"><span class="ico">🧠</span><span class="label">Study Tools</span></div>
+<div class="navitem" data-view="prayers"><span class="ico">🕌</span><span class="label">Namaz Tracker</span></div>
+<div class="navitem" data-view="labels"><span class="ico">✎</span><span class="label">Edit labels</span></div>
+<div class="navitem" data-view="archive"><span class="ico">▣</span><span class="label">Archive</span></div>
+<div class="navitem" data-view="bin"><span class="ico">▤</span><span class="label">Bin</span></div>
+<div class="sidebar-bottom">StudyNest · Learn, revise &amp; grow</div>
+</aside>
+<main class="main">
+
+
+
+<section class="composer" id="composer">
+<div class="composer-top">
+<input aria-label="Note title" id="quickTitle" placeholder="Take a note..."/>
+<div class="composer-actions">
+<button id="checkMode" title="Checklist">☑</button><button id="voiceBtn" title="Voice note">♬</button><button id="photoMode" title="Add image">▧</button>
+</div>
+</div>
+<div class="composer-body">
+<textarea id="quickBody" maxlength="5000" placeholder="Write your study notes..."></textarea>
+<div class="fields">
+<select id="category"><option>Mathematics</option><option>Science</option><option>English</option><option>Computer</option><option>Urdu</option><option>Assignments</option><option>Exam Preparation</option><option>Other</option></select>
+<select id="priority"><option value="1">Normal priority</option><option value="2">Important</option><option value="0">Extra reading</option></select>
+<input aria-label="Due date" id="dueDate" type="date"/>
+<input accept="image/*" hidden="" id="photoInput" type="file"/>
+<label class="sticky-toggle"><input id="makeSticky" type="checkbox"/> Sticky note</label><select aria-label="Sticky note color" id="noteColor"><option value="yellow">Yellow</option><option value="pink">Pink</option><option value="blue">Blue</option><option value="green">Green</option></select>
+</div>
+<div class="composer-footer">
+<span id="charCount" style="font-size:12px;color:#94A3B8">0 / 5000</span>
+<div><button class="btn" id="cancelNote">Close</button><button class="btn primary" id="saveNote">Save</button></div>
+</div>
+</div>
+</section>
+<section class="panel hidden" id="schedulePanel">
+<details open=""><summary>📅 Daily study schedule</summary><div class="panel-content">
+<div class="row"><input id="scheduleTime" type="time"/><input id="scheduleTitle" placeholder="Study task" style="flex:1"/><button class="btn primary" id="addSchedule">Add</button></div>
+<div class="schedule-list" id="scheduleList"></div>
+</div></details>
+</section>
+<section class="panel hidden" id="toolsPanel">
+<details open=""><summary>🧰 Study tools</summary><div class="panel-content"><div class="study-tools-intro"><span>YOUR STUDY WORKSPACE</span><h2>Learn smarter, every day.</h2><p>Everything you need to focus, calculate and stay organized.</p></div><div class="study-tool-grid"><article class="study-tool-card focus"><div class="tool-heading">⏱️ Focus timer (Pomodoro)</div>
+<div class="row"><input aria-label="Timer minutes" id="timerMinutes" max="180" min="1" style="width:90px" type="number" value="25"/><button class="btn primary" id="startTimer">Start focus</button><button class="btn" id="stopTimer">Stop</button><strong id="timerDisplay">25:00</strong></div>
+<p class="muted">Try 25 minutes of focused study, then take a short break.</p>
+</article><article class="study-tool-card calculator"><div class="tool-heading">🧮 Calculator</div>
+<div class="row"><input id="numA" placeholder="First number" step="any" type="number"/><select aria-label="Operation" id="operator"><option>+</option><option>-</option><option>×</option><option>÷</option></select><input id="numB" placeholder="Second number" step="any" type="number"/><strong id="calcResult">=</strong></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="squareA">x² (Square)</button><button class="btn" id="sqrtA">√x (Square root)</button><button class="btn" id="percentAB">A% of B</button></div>
+</article><article class="study-tool-card percentage"><div class="tool-heading">📊 Percentage calculator</div>
+<div class="row"><input id="percentValue" min="0" placeholder="Your marks" step="any" type="number"/><span>out of</span><input id="percentTotal" min="1" placeholder="Total marks" step="any" type="number"/><strong id="percentResult">= %</strong></div>
+</article><article class="study-tool-card stopwatch-card"><div class="tool-heading">⏲️ Stopwatch</div>
+<div class="row"><strong class="stopwatch" id="stopwatchDisplay">00:00.0</strong><button class="btn primary" id="swStart">Start</button><button class="btn" id="swPause">Pause</button><button class="btn" id="swReset">Reset</button></div>
+</article><article class="study-tool-card converter"><div class="tool-heading">📏 Unit converter</div>
+<div class="row"><input id="convertValue" placeholder="Enter value" step="any" type="number"/><select id="convertType"><option value="km-mi">Kilometres → Miles</option><option value="mi-km">Miles → Kilometres</option><option value="kg-lb">Kilograms → Pounds</option><option value="lb-kg">Pounds → Kilograms</option><option value="cm-in">Centimetres → Inches</option><option value="in-cm">Inches → Centimetres</option><option value="c-f">Celsius → Fahrenheit</option><option value="f-c">Fahrenheit → Celsius</option></select><strong id="convertResult">Result</strong></div>
+</article><article class="study-tool-card word"><div class="tool-heading">📝 Word and character counter</div>
+<textarea class="word-input" id="wordInput" placeholder="Paste or type your essay here..."></textarea><div class="muted" id="wordCount">0 words · 0 characters</div>
+</article><article class="study-tool-card topic"><div class="tool-heading">🎯 Random study topic picker</div>
+<div class="row"><input id="topicList" placeholder="e.g. Biology, Chemistry, Maths" style="flex:1"/><button class="btn primary" id="pickTopic">Pick topic</button></div><p class="muted" id="pickedTopic">Enter topics separated by commas.</p>
+</article><article class="study-tool-card settings"><div class="tool-heading">👤 Study space settings</div>
+<div class="row"><input id="studentName" placeholder="Student name"/><button class="btn" id="saveName">Save name</button><button class="btn" id="lockNow">Lock StudyNest</button></div>
+<div class="row" style="margin-top:10px"><button class="btn" id="importBtn">Import backup</button><input accept=".json" hidden="" id="importFile" type="file"/></div>
+</article></div></div></details>
+</section>
+<section class="panel hidden" id="flashcardPanel">
+<details open=""><summary>🧠 Flashcards — active recall</summary><div class="panel-content">
+<div class="row"><input id="flashQuestion" placeholder="Question / term" style="flex:1"/><input id="flashAnswer" placeholder="Answer / definition" style="flex:1"/><button class="btn primary" id="addFlash">Add card</button></div>
+<div class="flashcard"><div class="flash-label" id="flashCount">0 cards</div><div id="flashText">Add a question and answer to begin.</div><button class="btn" id="revealFlash">Show answer</button></div>
+<div class="row"><button class="btn" id="nextFlash">Next card</button><button class="btn danger" id="deleteFlash">Delete card</button></div>
+</div></details>
+</section>
+<section class="panel hidden" id="prayerPanel">
+<details open=""><summary>🕌 Daily Namaz tracker</summary><div class="panel-content">
+<form id="prayerForm">
+<div class="row"><label for="prayerDay">Select date:</label><input id="prayerDay" required="" type="date"/><button class="btn" id="todayPrayerBtn" type="button">Go to today</button></div>
+<div class="prayer-date" id="prayerDate"></div>
+<p class="muted">Tick each prayer after you have performed it. Save the record for the selected date.</p>
+<div class="prayer-list" id="prayerList"></div>
+<div class="prayer-progress"><div id="prayerProgressBar"></div></div>
+<div class="row"><strong id="prayerProgressText">0 / 5 prayers marked</strong><span class="muted" id="prayerHistoryText"></span></div>
+<div class="row" style="margin-top:14px;flex-wrap:wrap">
+<button class="btn primary" type="submit">Save Namaz record</button>
+<button class="btn" id="exportNamazRecords" type="button">⬇ Export records</button>
+</div>
+<div class="namaz-saved" hidden="" id="namazSaved" role="status"></div>
+<p class="muted">Records are saved on this website in your current browser. Export is optional for backup.</p>
+<div class="namaz-history" id="namazHistory"></div>
+</form>
+</div></details>
+</section>
+<div class="section-title" id="sectionTitle">Your notes</div>
+<div class="empty" id="empty"><div class="bulb">♧</div><p>Notes that you add appear here</p><small>Start by writing a note above.</small></div>
+<div class="notes-grid" id="notesGrid"></div>
+</main>
+</div>
+<section hidden id="bot" aria-label="Go AI study assistant"><header class="go-head"><div class="go-logo">✦</div><div><strong>Go AI</strong><span class="go-status">● AI study assistant</span></div><button id="botClose" aria-label="Close assistant">×</button></header><div class="go-intro"><small>YOUR STUDY COMPANION</small><p>Find notes, check deadlines and plan your study session.</p></div><div class="go-actions"><button data-prompt="Study summary">📊 Summary</button><button data-prompt="Schedule">📅 Schedule</button><button data-prompt="Due assignments">⏰ Due</button><button data-prompt="Help">✦ Help</button></div><div id="blog" role="log" aria-live="polite"></div><div class="bot-input"><input id="botInput" aria-label="Ask Go AI" placeholder="Ask Go AI..." autocomplete="off"/><button id="botSend" aria-label="Send message">➤</button></div><div class="go-foot"><span>AI answers may use internet sources</span><button id="botClear">Clear chat</button></div></section><button id="botbtn" title="Open Go AI" aria-label="Open Go AI" aria-expanded="false">✦</button>
+<div id="toast" role="status"></div>
+<div id="editModal"><div class="modal-card"><h3>Edit note</h3><input id="editTitle" placeholder="Title"/><textarea id="editBody" placeholder="Note"></textarea><div class="fields"><select id="editCategory"><option>Mathematics</option><option>Science</option><option>English</option><option>Computer</option><option>Urdu</option><option>Assignments</option><option>Exam Preparation</option><option>Other</option></select><select id="editPriority"><option value="1">Normal priority</option><option value="2">Important</option><option value="0">Extra reading</option></select><input id="editDue" type="date"/></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" id="closeEdit">Cancel</button><button class="btn primary" id="updateNote">Save changes</button></div></div></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),KEY='studyspace_keep_v2',PASS='studyspace_pass_v2';
+const read=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'{"notes":[],"schedule":[],"name":""}');d.notes=d.notes||[];d.schedule=d.schedule||[];d.prayers=d.prayers||{};d.flashcards=d.flashcards||[];return d}catch{return {notes:[],schedule:[],name:'',prayers:{},flashcards:[]}}};
+let data=read(),currentView='notes',editId=null,photoData='',timer=null,timerEnd=0,toastTimer=null,checkMode=false,collapsed=false;
+const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
+const uid=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.display='none',2400)}
+function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function setLocked(locked){$('gate').classList.toggle('hidden',!locked);if(locked){$('pass1').value='';$('pass2').value='';$('pass2').classList.toggle('hidden',!!localStorage.getItem(PASS));$('gateText').textContent=localStorage.getItem(PASS)?'Enter your passcode to open your study space.':'Create a passcode to protect your study notes.';$('gateBtn').textContent=localStorage.getItem(PASS)?'Unlock':'Create passcode'}else render()}
+async function digest(s){if(!globalThis.crypto?.subtle)throw Error('Passcode needs HTTPS or localhost');const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+$('gateBtn').onclick=async()=>{const a=$('pass1').value,b=$('pass2').value,old=localStorage.getItem(PASS);if(!globalThis.crypto?.subtle){$('gateMsg').textContent='Passcode ke liye HTTPS ya localhost par app kholein.';return;}if(a.length<4)return $('gateMsg').textContent='Passcode must contain at least 4 characters.';if(old){if(await digest(a)!==old)return $('gateMsg').textContent='Incorrect passcode.'}else{if(a!==b)return $('gateMsg').textContent='Passcodes do not match.';localStorage.setItem(PASS,await digest(a))}setLocked(false);toast('Welcome to StudyNest')};
+$('pass1').onkeydown=e=>{if(e.key==='Enter')$('gateBtn').click()};
+if(!localStorage.getItem(PASS))$('pass2').classList.remove('hidden');else $('pass2').classList.add('hidden');
+setLocked(true);
+
+// Motivation bar: rotate quotes and keep the clock/date current.
+const motivationQuotes = [
+ 'Small progress every day adds up to big results.',
+ 'Your future is created by what you study today.',
+ 'One focused hour can change your whole day.',
+ 'Do not stop when you are tired; stop when you are done.',
+ 'Every page you learn is a step toward your goal.'
+];
+$('newMotivation').onclick=()=>{
+ const current=$('motivationQuote').textContent;
+ const choices=motivationQuotes.filter(q=>q!==current);
+ $('motivationQuote').textContent=choices[Math.floor(Math.random()*choices.length)]||motivationQuotes[0];
+};
+function updateLiveClock(){
+ const now=new Date();
+ $('liveClock').textContent=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ $('liveDate').textContent=now.toLocaleDateString([], {weekday:'short',day:'numeric',month:'short',year:'numeric'});
+}
+updateLiveClock();
+setInterval(updateLiveClock,1000);
+$('startQuickStudy').onclick=()=>{
+ document.querySelector('[data-view="tools"]').click();
+ $('toolsPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ $('timerMinutes').value=25;
+ $('startTimer').click();
+};
+function expandComposer(){ $('composer').classList.add('expanded');if(document.activeElement===$('quickTitle'))$('quickTitle').focus() }
+$('quickTitle').onclick=expandComposer;$('quickBody').onclick=expandComposer;
+$('composer').addEventListener('click',e=>{if(e.target.closest('.composer-actions'))expandComposer()});
+$('cancelNote').onclick=()=>{resetComposer();$('composer').classList.remove('expanded')};
+function resetComposer(){ $('quickTitle').value='';$('quickBody').value='';$('dueDate').value='';$('priority').value='1';$('category').value='Mathematics';$('photoInput').value='';$('makeSticky').checked=false;$('noteColor').value='yellow';photoData='';$('charCount').textContent='0 / 5000';$('quickBody').placeholder='Write your study notes...';checkMode=false}
+$('quickBody').oninput=()=>$('charCount').textContent=$('quickBody').value.length+' / 5000';
+$('photoMode').onclick=()=>{$('photoInput').click();expandComposer()};
+$('photoInput').onchange=()=>{const f=$('photoInput').files[0];if(!f)return;if(f.size>3*1024*1024){toast('Choose an image smaller than 3 MB');return}const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const scale=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*scale;c.height=im.height*scale;c.getContext('2d').drawImage(im,0,0,c.width,c.height);photoData=c.toDataURL('image/jpeg',.72);toast('Image attached')};im.src=r.result};r.readAsDataURL(f)};
+$('checkMode').onclick=()=>{checkMode=!checkMode;$('quickBody').placeholder=checkMode?'Checklist mode: write one item per line...':'Write your study notes...';expandComposer()};
+$('voiceBtn').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return toast('Voice typing is not supported in this browser');const r=new SR();r.lang='ur-PK';r.onresult=e=>{$('quickBody').value+=($('quickBody').value?' ':'')+e.results[0][0].transcript;$('quickBody').dispatchEvent(new Event('input'))};r.onerror=()=>toast('Microphone permission required');r.start();expandComposer()};
+$('saveNote').onclick=()=>{const title=$('quickTitle').value.trim(),body=$('quickBody').value.trim();if(!title&&!body&&!photoData)return toast('Write a title or note first');data.notes.unshift({id:uid(),title:title||'Untitled note',body,category:$('category').value,priority:Number($('priority').value),due:$('dueDate').value,photo:photoData,created:Date.now(),pinned:false,done:false,archived:false,deleted:false,checklist:checkMode,sticky:$('makeSticky').checked,color:$('noteColor').value});try{save()}catch(err){data.notes.shift();toast('Note save nahi hua. Browser storage check karein ya chhoti image use karein.');return}resetComposer();$('composer').classList.remove('expanded');render();toast('Note saved')};
+function render(){const q=$('search').value.toLowerCase().trim();let notes=data.notes.filter(n=>currentView==='archive'?n.archived&&!n.deleted:currentView==='bin'?n.deleted:currentView==='reminders'?!!n.due&&!n.done&&!n.deleted&&!n.archived:currentView==='sticky'?!!n.sticky&&!n.deleted&&!n.archived:!n.deleted&&!n.archived);notes=notes.filter(n=>(n.title+' '+n.body+' '+n.category).toLowerCase().includes(q));notes.sort((a,b)=>(Number(b.pinned)-Number(a.pinned))||b.created-a.created);$('sectionTitle').textContent=({notes:'Your notes',sticky:'Sticky notes',reminders:'Reminders',archive:'Archive',bin:'Bin',labels:'Edit labels',tools:'Study tools',prayers:'Namaz tracker'})[currentView]||'Your notes';
+$('flashcardPanel').classList.toggle('hidden',currentView!=='tools');$('prayerPanel').classList.toggle('hidden',currentView!=='prayers');$('schedulePanel').classList.toggle('hidden',currentView!=='reminders');$('toolsPanel').classList.toggle('hidden',currentView!=='tools');
+$('composer').classList.toggle('hidden',currentView==='prayers'||currentView==='tools');$('notesGrid').innerHTML='';$('empty').classList.toggle('hidden',notes.length>0||currentView==='prayers'||currentView==='tools');$('empty').querySelector('p').textContent=currentView==='bin'?'Your bin is empty':currentView==='archive'?'Your archive is empty':currentView==='sticky'?'No sticky notes yet':'Notes that you add appear here';$('empty').querySelector('small').textContent=notes.length?'':'Start by writing a note above.';for(const n of notes){const card=document.createElement('article');card.className='note'+(n.pinned?' pinned':'')+(n.done?' done':'')+(n.sticky?' sticky-note sticky-'+(n.color||'yellow'):'');card.innerHTML=`${n.pinned?'<div style="text-align:right;color:#2DD4BF">📌</div>':''}<h3>${escapeHTML(n.title)}</h3><div class="body">${escapeHTML(n.body)}</div>${n.photo?`<img src="${n.photo}" alt="Attached note image">`:''}<div class="note-meta">${escapeHTML(n.category)}${n.priority===2?' · Important':n.priority===0?' · Extra reading':''}${n.due?' · Due '+escapeHTML(n.due):''}</div><div class="note-tools"><button data-action="done" title="Mark done">${n.done?'↶':'✓'}</button><button data-action="pin" title="Pin">📌</button><button data-action="edit" title="Edit">✎</button><button data-action="copy" title="Copy">▢</button><button data-action="archive" title="Archive">▣</button><button data-action="${n.deleted?'restore':'delete'}" title="${n.deleted?'Restore':'Delete'}">${n.deleted?'↶':'⌫'}</button></div>`;card.querySelectorAll('button').forEach(b=>b.onclick=()=>noteAction(n.id,b.dataset.action));$('notesGrid').append(card)}}
+function noteAction(id,action){const n=data.notes.find(x=>x.id===id);if(!n)return;if(action==='done')n.done=!n.done;if(action==='pin')n.pinned=!n.pinned;if(action==='archive')n.archived=!n.archived;if(action==='delete')n.deleted=true;if(action==='copy'){
+ const textToCopy=n.title+'\n'+n.body;
+ if(navigator.clipboard?.writeText){navigator.clipboard.writeText(textToCopy).then(()=>toast('Copied')).catch(()=>toast('Copy not available'))}
+ else {const area=document.createElement('textarea');area.value=textToCopy;document.body.append(area);area.select();try{document.execCommand('copy');toast('Copied')}catch{toast('Copy not available')}area.remove()}
+ return
+}if(action==='edit'){editId=id;$('editTitle').value=n.title;$('editBody').value=n.body;$('editCategory').value=n.category;$('editPriority').value=String(n.priority);$('editDue').value=n.due||'';$('editModal').classList.add('show');return}if(action==='restore'){n.deleted=false;n.archived=false}save();render();toast('Updated')}
+$('closeEdit').onclick=()=>$('editModal').classList.remove('show');
+$('updateNote').onclick=()=>{const n=data.notes.find(x=>x.id===editId);if(!n)return;n.title=$('editTitle').value.trim()||'Untitled note';n.body=$('editBody').value;n.category=$('editCategory').value;n.priority=Number($('editPriority').value);n.due=$('editDue').value;save();$('editModal').classList.remove('show');render();toast('Changes saved')};
+$('search').oninput=render;
+document.querySelectorAll('.navitem').forEach(x=>x.onclick=()=>{document.querySelectorAll('.navitem').forEach(y=>y.classList.remove('active'));x.classList.add('active');currentView=x.dataset.view;if(currentView==='labels'){toast('Choose a category from the note editor');currentView='notes';document.querySelector('[data-view="notes"]').classList.add('active')}render();if(currentView==='prayers')renderPrayers();if(currentView==='tools')renderFlashcard()});
+$('menuBtn').onclick=()=>{if(window.matchMedia('(max-width:760px)').matches){$('sidebar').scrollTo({left:$('sidebar').scrollLeft?0:$('sidebar').scrollWidth,behavior:'smooth'});return}collapsed=!collapsed;$('sidebar').style.width=collapsed?'72px':'';$('sidebar').style.flexBasis=collapsed?'72px':'';document.querySelectorAll('.navitem .label').forEach(x=>x.style.display=collapsed?'none':'')};
+$('settingsBtn').onclick=()=>{document.querySelector('[data-view="tools"]').click();$('toolsPanel').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('refreshBtn').onclick=()=>{data=read();render();toast('Refreshed')};
+$('viewBtn').onclick=()=>{$('notesGrid').style.columns=$('notesGrid').style.columns==='1'?'':'1';toast('View changed')};
+$('addSchedule').onclick=()=>{const time=$('scheduleTime').value,title=$('scheduleTitle').value.trim();if(!time||!title)return toast('Enter a time and task');data.schedule.push({id:uid(),time,title});save();$('scheduleTitle').value='';renderSchedule();toast('Schedule added')};
+function renderSchedule(){$('scheduleList').innerHTML='';[...data.schedule].sort((a,b)=>a.time.localeCompare(b.time)).forEach(s=>{const d=document.createElement('div');d.className='schedule-item';d.innerHTML=`<span>${escapeHTML(s.time)} — ${escapeHTML(s.title)}</span><button class="btn danger">Remove</button>`;d.querySelector('button').onclick=()=>{data.schedule=data.schedule.filter(x=>x.id!==s.id);save();renderSchedule()};$('scheduleList').append(d)})}
+renderSchedule();
+$('startTimer').onclick=()=>{const m=Number($('timerMinutes').value);if(!(m>0&&m<=180))return toast('Enter 1–180 minutes');clearInterval(timer);timerEnd=Date.now()+m*60000;const tick=()=>{const left=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));$('timerDisplay').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(!left){clearInterval(timer);toast('Focus session complete!');if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance('Time is up'))}};tick();timer=setInterval(tick,500)};
+$('stopTimer').onclick=()=>{clearInterval(timer);$('timerDisplay').textContent='Stopped'};
+$('numA').oninput=$('numB').oninput=$('operator').onchange=()=>{const a=Number($('numA').value),b=Number($('numB').value),op=$('operator').value;if($('numA').value===''||$('numB').value==='')return $('calcResult').textContent='=';$('calcResult').textContent='= '+(op==='+'?a+b:op==='-'?a-b:op==='×'?a*b:b?a/b:'Cannot divide by zero')};
+$('squareA').onclick=()=>{$('calcResult').textContent=$('numA').value===''?'Enter first number':'= '+Number($('numA').value)**2};
+$('sqrtA').onclick=()=>{$('calcResult').textContent=$('numA').value===''?'Enter first number':Number($('numA').value)<0?'Invalid square root':'= '+Math.sqrt(Number($('numA').value))};
+$('percentAB').onclick=()=>{$('calcResult').textContent=$('numA').value===''||$('numB').value===''?'Enter both numbers':'= '+(Number($('numA').value)*Number($('numB').value)/100)};
+$('saveName').onclick=()=>{data.name=$('studentName').value.trim();save();toast('Name saved')};$('studentName').value=data.name||'';
+$('lockNow').onclick=()=>setLocked(true);
+const goWelcome='Assalam-o-Alaikum! 👋 I’m Go AI. Ask me general questions, study topics, or use web search for current information. I can also help with your local StudyNest commands.';
+const goHistory=[];
+function goMessage(text,mine=false){const row=document.createElement('div');row.className='go-msg'+(mine?' me':'');const wrap=document.createElement('div');const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;const time=document.createElement('time');time.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});wrap.append(bubble,time);if(!mine){const icon=document.createElement('span');icon.className='go-mini';icon.textContent='✦';row.append(icon)}row.append(wrap);$('blog').append(row);$('blog').scrollTop=$('blog').scrollHeight;return bubble}
+goMessage(goWelcome);
+function goOpen(open){$('bot').hidden=!open;$('botbtn').setAttribute('aria-expanded',String(open));if(open)$('botInput').focus()}
+$('botbtn').onclick=()=>goOpen($('bot').hidden);$('botClose').onclick=()=>goOpen(false);
+async function botAnswer(q){const t=q.toLowerCase().trim(),active=data.notes.filter(n=>!n.deleted&&!n.archived),today=new Date();const localDate=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+if(/^(help|madad|commands|kya kar sakte ho)/.test(t))return 'I can help with:\n• Search biology / search maths\n• Schedule / aaj ka schedule\n• Due assignments / overdue\n• Study summary / total notes\n• Start study timer\n• Motivation';
+if(/^(search|find|dhundo|dhoondo|talaash)\s+/.test(t)){const w=t.replace(/^(search|find|dhundo|dhoondo|talaash)\s+/,'');const a=active.filter(n=>[n.title,n.body,n.category].join(' ').toLowerCase().includes(w));return a.length?'Found '+a.length+' note(s):\n'+a.slice(0,8).map(n=>'• '+(n.title||'Untitled')+' — '+(n.category||'General')).join('\n'):'No active notes match “'+w+'”.';}
+if(/schedule|timetable|routine/.test(t)){const a=[...data.schedule].sort((a,b)=>a.time.localeCompare(b.time));return a.length?'Your study schedule:\n'+a.map(s=>'• '+s.time+' — '+s.title).join('\n'):'Your schedule is empty. Add a task in the Schedule section.';}
+if(/due|overdue|deadline|assignment/.test(t)){const a=active.filter(n=>n.due&&!n.done&&n.due<=localDate);return a.length?'Due or overdue tasks:\n'+a.map(n=>'• '+(n.title||'Untitled')+' — '+n.due).join('\n'):'Great! You have no due or overdue notes.';}
+if(/summary|total|how many|kitne|kitni|progress/.test(t))return 'Your StudyNest summary:\n• Active notes: '+active.length+'\n• Completed notes: '+active.filter(n=>n.done).length+'\n• Scheduled tasks: '+data.schedule.length+'\n• Due or overdue: '+active.filter(n=>n.due&&!n.done&&n.due<=localDate).length;
+if(/timer|pomodoro|focus session/.test(t)){ $('timerMinutes').value=25;$('startTimer').click();return 'Your 25-minute focus session has started. Keep distractions away and focus on one task!';}
+if(/motivation|motivate|hosla/.test(t)){const quotes=['Small steps every day create big results.','Focus on progress, not perfection.','One focused study session is better than hours of distraction.'];return quotes[Math.floor(Math.random()*quotes.length)];}
+if(/^(hi|hello|hey|salam|assalam)/.test(t))return 'Assalam-o-Alaikum '+(data.name||'student')+'! How can I help with your studies today?';
+return 'I work with your saved StudyNest data. Try “search biology”, “schedule”, “due assignments” or “study summary”. Type “help” to see all commands.';}
+async function goSend(prompt){const q=(prompt||$('botInput').value).trim();if(!q||$('botSend').disabled)return;$('botInput').value='';goMessage(q,true);const bubble=goMessage('Thinking…');$('botSend').disabled=true;try{if(/^(help|madad|commands|schedule|aaj ka schedule|due assignments|overdue|study summary|total notes|start study timer|motivation)$/i.test(q)||/^(search|find|dhundo|dhoondo|talaash)\s+/i.test(q)){bubble.textContent=await botAnswer(q)}else{const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:goHistory})});const result=await res.json();if(!res.ok)throw Error(result.error||'AI request failed');bubble.textContent=result.answer;goHistory.push({role:'user',content:q},{role:'assistant',content:result.answer});if(result.sources?.length){const label=document.createElement('div');label.textContent='Sources:';bubble.append(label);for(const source of result.sources){const link=document.createElement('a');link.href=source.url;link.textContent=source.title;link.target='_blank';link.rel='noopener noreferrer';link.style.cssText='display:block;color:inherit;text-decoration:underline';bubble.append(link)}}}}catch(e){bubble.textContent='Go AI is not connected: '+e.message+'. Start the StudyNest server and configure the API key.'}finally{$('botSend').disabled=false;$('blog').scrollTop=$('blog').scrollHeight;$('botInput').focus()}}
+$('botSend').onclick=()=>goSend();$('botInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();goSend()}};document.querySelectorAll('.go-actions button').forEach(b=>b.onclick=()=>goSend(b.dataset.prompt));$('botClear').onclick=()=>{$('blog').replaceChildren();goHistory.length=0;goMessage(goWelcome)};
+
+// Daily Namaz tracker: each date has its own five-prayer checklist, saved locally.
+const prayerNames=['Fajr','Zuhr','Asr','Maghrib','Isha'];
+const NAMAZ_KEY='studynest_namaz_records_v3';
+try {
+ const old=data.prayers||{};
+ const stored=JSON.parse(localStorage.getItem(NAMAZ_KEY)||'{}');
+ data.prayers=Object.assign({},old,stored);
+} catch(e) { data.prayers=data.prayers||{}; }
+
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function selectedPrayerKey(){return $('prayerDay').value||todayKey()}
+function renderPrayers(){
+ data.prayers=data.prayers||{};
+ if(!$('prayerDay').value)$('prayerDay').value=todayKey();
+ const key=selectedPrayerKey(),rec=data.prayers[key]||{};
+ $('prayerDate').textContent=new Date(key+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+ $('prayerList').innerHTML='';
+ prayerNames.forEach(name=>{
+  const label=document.createElement('label');label.className='prayer-item';
+  const cb=document.createElement('input');cb.type='checkbox';cb.name=name;cb.value=name;cb.checked=!!rec[name];
+  const span=document.createElement('span');span.textContent=name+' prayer';
+  cb.addEventListener('change',updatePrayerProgress);label.append(cb,span);$('prayerList').append(label);
+ });
+ updatePrayerProgress();
+ showSavedNamaz(false);
+}
+function showSavedNamaz(justSaved){
+ const key=selectedPrayerKey(),rec=data.prayers[key],box=$("namazSaved"),history=$("namazHistory");
+ box.hidden=!rec;box.replaceChildren();
+ if(rec){const h=document.createElement("h4");h.textContent=justSaved?"✓ Namaz record saved successfully":"✓ Saved Namaz record";const p=document.createElement("div");p.textContent=key+" · "+prayerNames.filter(n=>rec[n]).length+" / 5 prayers";const names=document.createElement("p");names.textContent=prayerNames.map(n=>(rec[n]?"✓ ":"— ")+n).join(" · ");box.append(h,p,names)}
+ history.replaceChildren();const dates=Object.keys(data.prayers).sort().reverse();if(dates.length){const h=document.createElement("strong");h.textContent="Saved records";history.append(h);dates.forEach(date=>{const b=document.createElement("button");b.type="button";b.textContent=date+" · "+prayerNames.filter(n=>data.prayers[date][n]).length+" / 5 prayers";b.onclick=()=>{$("prayerDay").value=date;renderPrayers()};history.append(b)})}
+}
+function updatePrayerProgress(){
+ const done=prayerNames.filter(n=>$('prayerList').querySelector('input[name="'+n+'"]')?.checked).length;
+ $('prayerProgressText').textContent=done+' / 5 prayers marked as performed';
+ $('prayerProgressBar').style.width=(done/5*100)+'%';
+ $('prayerHistoryText').textContent=done===5?'All five prayers are checked for this date.':'Tick each prayer after you have performed it, then save your record.';
+}
+$('exportNamazRecords').onclick=()=>{
+ const blob=new Blob([JSON.stringify({app:'StudyNest',type:'Namaz records',records:data.prayers,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='namaz-records.json';a.click();URL.revokeObjectURL(url);
+ toast('Namaz records exported');
+};
+function saveNamazRecord(e){
+ if(e){e.preventDefault();e.stopImmediatePropagation();}
+ const key=selectedPrayerKey(),rec={};
+ prayerNames.forEach(name=>{rec[name]=!!$('prayerList').querySelector('input[name="'+name+'"]')?.checked});
+ const next=Object.assign({},data.prayers,{[key]:rec});
+ const box=$('namazSaved');
+ try{
+  const encoded=JSON.stringify(next);
+  localStorage.setItem(NAMAZ_KEY,encoded);
+  if(localStorage.getItem(NAMAZ_KEY)!==encoded)throw new Error('Storage verification failed');
+  data.prayers=next;
+  try{save()}catch(e){}
+  updatePrayerProgress();
+  showSavedNamaz(true);
+  box.hidden=false;
+  box.scrollIntoView?.({block:'nearest'});
+  toast('Namaz record saved');
+ }catch(err){
+  box.hidden=false;
+  box.textContent='Record save nahi hua. Browser storage allow karein aur dobara Save dabayein.';
+  toast('Namaz record save nahi hua');
+ }
+ return false;
+}
+const namazSaveButton=$('prayerForm').querySelector('button[type="submit"]');
+namazSaveButton.type='button';
+namazSaveButton.addEventListener('click',saveNamazRecord);
+$('prayerForm').addEventListener('submit',saveNamazRecord);
+$('prayerDay').onchange=renderPrayers;
+$('todayPrayerBtn').onclick=()=>{$('prayerDay').value=todayKey();renderPrayers()};
+renderPrayers();
+
+// Flashcards for quick active recall.
+let flashIndex=0,flashRevealed=false;
+function renderFlashcard(){
+ const cards=data.flashcards||[];if(flashIndex>=cards.length)flashIndex=0;
+ $('flashCount').textContent=cards.length+' card'+(cards.length===1?'':'s');
+ if(!cards.length){$('flashText').textContent='Add a question and answer to begin.';$('revealFlash').textContent='Show answer';return}
+ $('flashText').textContent=flashRevealed?cards[flashIndex].answer:cards[flashIndex].question;
+ $('revealFlash').textContent=flashRevealed?'Show question':'Show answer';
+}
+$('addFlash').onclick=()=>{const q=$('flashQuestion').value.trim(),a=$('flashAnswer').value.trim();if(!q||!a)return toast('Enter both question and answer');data.flashcards=data.flashcards||[];data.flashcards.push({id:uid(),question:q,answer:a});$('flashQuestion').value='';$('flashAnswer').value='';flashIndex=data.flashcards.length-1;flashRevealed=false;save();renderFlashcard();toast('Flashcard added')};
+$('revealFlash').onclick=()=>{if(!data.flashcards?.length)return;flashRevealed=!flashRevealed;renderFlashcard()};
+$('nextFlash').onclick=()=>{if(!data.flashcards?.length)return;flashIndex=(flashIndex+1)%data.flashcards.length;flashRevealed=false;renderFlashcard()};
+$('deleteFlash').onclick=()=>{if(!data.flashcards?.length)return;data.flashcards.splice(flashIndex,1);flashIndex=0;flashRevealed=false;save();renderFlashcard();toast('Flashcard deleted')};
+renderFlashcard();
+
+// Extra revision tools.
+function updatePercentage(){
+ const marks=$('percentValue').value,total=$('percentTotal').value;
+ $('percentResult').textContent=marks===''||total===''?'= %':Number(total)===0?'Cannot divide by zero':'= '+(Number(marks)/Number(total)*100).toFixed(2)+'%';
+}
+$('percentValue').oninput=$('percentTotal').oninput=updatePercentage;
+$('convertValue').oninput=$('convertType').onchange=()=>{
+ const v=Number($('convertValue').value),type=$('convertType').value;
+ if($('convertValue').value==='')return $('convertResult').textContent='Result';
+ const f={'km-mi':v=>v*0.621371,'mi-km':v=>v/0.621371,'kg-lb':v=>v*2.20462,'lb-kg':v=>v/2.20462,'cm-in':v=>v/2.54,'in-cm':v=>v*2.54,'c-f':v=>v*9/5+32,'f-c':v=>(v-32)*5/9};
+ $('convertResult').textContent='= '+f[type](v).toFixed(3);
+};
+$('pickTopic').onclick=()=>{
+ const topics=$('topicList').value.split(',').map(x=>x.trim()).filter(Boolean);
+ $('pickedTopic').textContent=topics.length?'📖 Study now: '+topics[Math.floor(Math.random()*topics.length)]:'Enter topics separated by commas first.';
+};
+
+// Stopwatch and word counter.
+let swElapsed=0,swStarted=0,swInterval=null;
+function swTick(){const ms=swElapsed+(swStarted?Date.now()-swStarted:0),tenths=Math.floor(ms/100),mins=Math.floor(tenths/600),secs=Math.floor(tenths/10)%60,dec=tenths%10;$('stopwatchDisplay').textContent=String(mins).padStart(2,'0')+':'+String(secs).padStart(2,'0')+'.'+dec}
+$('swStart').onclick=()=>{if(swStarted)return;swStarted=Date.now();swInterval=setInterval(swTick,100)};
+$('swPause').onclick=()=>{if(!swStarted)return;swElapsed+=Date.now()-swStarted;swStarted=0;clearInterval(swInterval);swTick()};
+$('swReset').onclick=()=>{swElapsed=0;swStarted=0;clearInterval(swInterval);swTick()};
+$('wordInput').oninput=()=>{const t=$('wordInput').value.trim(),words=t?t.split(/\s+/).length:0;$('wordCount').textContent=words+' words · '+$('wordInput').value.length+' characters'};
+
+function exportData(){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='studynest-backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);toast('Backup exported')}
+$('exportBtn').onclick=exportData;$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async()=>{
+ try{
+  const file=$('importFile').files[0];if(!file)return;
+  const x=JSON.parse(await file.text());
+  if(!x||!Array.isArray(x.notes)||!Array.isArray(x.schedule))throw Error('Invalid backup');
+  data={notes:x.notes,schedule:x.schedule,name:typeof x.name==='string'?x.name:'',
+   prayers:x.prayers&&typeof x.prayers==='object'?x.prayers:{},
+   flashcards:Array.isArray(x.flashcards)?x.flashcards:[]};
+  save();$('studentName').value=data.name;
+  render();renderSchedule();renderPrayers();renderFlashcard();
+  toast('Backup imported');
+ }catch{toast('Invalid StudyNest backup')}
+ finally{$('importFile').value=''}
+};
+setInterval(()=>{const now=new Date(),hm=now.toTimeString().slice(0,5);data.schedule.filter(s=>s.time===hm).forEach(s=>{const key='studyspace_alarm_'+s.id+'_'+now.toDateString();if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');toast('Study time: '+s.title);if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(s.title))}})},15000);
+})();
+</script>
+</body>
+</html>
